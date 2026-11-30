@@ -868,13 +868,13 @@ function imageEntityView({title, path, noun, cardTitle, cardSub, formBody, extra
   };
 }
 VIEWS.categories = imageEntityView({title: 'Categories', path: '/admin/categories/', noun: 'category', cardTitle: c => c.name,
-  imgHint: '<b>Best size: 800 × 500 px</b> (landscape 16:10), JPG/WebP, under 300 KB. Shown as the category card background on the homepage.',
+  imgHint: '<b>Best size: 800 × 800 px</b> (square 1:1), JPG/WebP, under 300 KB. Shown as a square category tile on the homepage.',
   cardSub: c => `/${esc(c.slug)} · ${c.product_count} product${c.product_count === 1 ? '' : 's'} · position ${c.position}`,
   formBody: c => `<div class="grid g2">${field('Name (বাংলা / default) *', `<input type="text" name="name" value="${esc(c.name || '')}" required>`)}${field('Name (English)', `<input type="text" name="name_en" value="${esc(c.name_en || '')}">`, 'Empty = default name')}</div>
     <div class="grid g2">${field('Slug', `<input type="text" name="slug" value="${esc(c.slug || '')}" placeholder="auto">`, 'URL part, e.g. shirt')}</div>
     <div class="grid g2">${field('Position', `<input type="number" min="0" name="position" value="${c.position ?? 0}">`, 'Lower shows first')}<div style="padding-top:22px">${toggle('is_active', c.is_active !== false, 'Active')}</div></div>`});
 VIEWS.banners = imageEntityView({title: 'Banners', path: '/admin/banners/', noun: 'banner', cardTitle: b => b.title,
-  imgHint: '<b>Best size: 1000 × 1250 px</b> (4:5 portrait, min 800 × 1000), JPG/WebP, under 500 KB. Shown in the homepage hero slider; keep the main subject in the middle.',
+  imgHint: '<b>Best size: 1000 × 1000 px</b> (square 1:1, min 800 × 800), JPG/WebP, under 500 KB. Shown in the homepage hero slider; keep the main subject and text in the middle.',
   cardSub: b => `${esc(b.subtitle || '')}<br>Link: ${esc(b.link || '—')} · position ${b.position}`,
   formBody: b => `<div class="grid g2">${field('Title (বাংলা / default) *', `<input type="text" name="title" value="${esc(b.title || '')}" required>`)}${field('Title (English)', `<input type="text" name="title_en" value="${esc(b.title_en || '')}">`)}</div>
     <div class="grid g2">${field('Subtitle (বাংলা)', `<input type="text" name="subtitle" value="${esc(b.subtitle || '')}">`)}${field('Subtitle (English)', `<input type="text" name="subtitle_en" value="${esc(b.subtitle_en || '')}">`)}</div>
