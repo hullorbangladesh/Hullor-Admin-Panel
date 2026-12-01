@@ -194,6 +194,7 @@ tbody tr.click:hover td{background:rgba(239,232,216,.35)}
 @media(max-width:600px){.vrow{grid-template-columns:1fr 1fr 44px 70px 32px}}
 .cardgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
 /* sub-category */ .ecard.subcat{border-left:4px solid var(--gold,#b3862f)}
+.ecard.wide .pic{aspect-ratio:2/1}
 .ecard{overflow:hidden}.ecard .pic{aspect-ratio:1/1;background:var(--ash);display:flex;align-items:center;justify-content:center;color:var(--gold-dim);font-size:28px;font-weight:700}
 .ecard .pic img{width:100%;height:100%;object-fit:cover}
 .ecard .body{padding:14px}
@@ -822,7 +823,7 @@ async function openProduct(id) {
 function imageFieldHtml(item, hint = '') {
   const src = item && item.image_src;
   return `<div class="sec" style="margin:0"><h4>Image</h4><div class="flex" style="align-items:flex-start">
-    <div id="ipv" style="width:120px;flex-shrink:0">${src ? `<img class="thumb" style="width:120px;height:80px" src="${esc(src)}" alt="">` : '<div class="thumb ph" style="width:120px;height:80px">No image</div>'}</div>
+    <div id="ipv" style="width:120px;flex-shrink:0">${src ? `<img class="thumb" style="width:120px;height:80px;object-fit:contain;background:var(--ash)" src="${esc(src)}" alt="">` : '<div class="thumb ph" style="width:120px;height:80px">No image</div>'}</div>
     <div class="grow grid" style="gap:8px"><input type="file" name="image" accept="image/*"><input type="url" name="image_url" placeholder="…or image URL" value="${esc(item && !item.image_src?.includes('/media/') && item.image_url || '')}">
     ${hint ? `<small class="muted">${hint}</small>` : ''}
     ${src ? '<label class="check small"><input type="checkbox" name="remove_image"> Remove current image</label>' : ''}</div></div></div>`;
@@ -891,14 +892,15 @@ VIEWS.categories = imageEntityView({title: 'Categories', path: '/admin/categorie
     <div class="grid g2">${field('Slug', `<input type="text" name="slug" value="${esc(c.slug || '')}" placeholder="auto">`, 'URL part, e.g. shirt')}</div>
     <div class="grid g2">${field('Position', `<input type="number" min="0" name="position" value="${c.position ?? 0}">`, 'Lower shows first (inside its parent)')}<div style="padding-top:22px">${toggle('is_active', c.is_active !== false, 'Active')}</div></div>`;
   }});
-VIEWS.banners = imageEntityView({title: 'Banners', path: '/admin/banners/', noun: 'banner', cardTitle: b => b.title,
-  imgHint: '<b>Best size: 1000 × 1000 px</b> (square 1:1, min 800 × 800), JPG/WebP, under 500 KB. Shown in the homepage hero slider; keep the main subject and text in the middle.',
-  cardSub: b => `${esc(b.subtitle || '')}<br>Link: ${esc(b.link || '—')} · position ${b.position}`,
-  formBody: b => `<div class="grid g2">${field('Title (বাংলা / default) *', `<input type="text" name="title" value="${esc(b.title || '')}" required>`)}${field('Title (English)', `<input type="text" name="title_en" value="${esc(b.title_en || '')}">`)}</div>
-    <div class="grid g2">${field('Subtitle (বাংলা)', `<input type="text" name="subtitle" value="${esc(b.subtitle || '')}">`)}${field('Subtitle (English)', `<input type="text" name="subtitle_en" value="${esc(b.subtitle_en || '')}">`)}</div>
-    <div class="grid g2">${field('Button text (বাংলা)', `<input type="text" name="button_text" value="${esc(b.button_text ?? 'কালেকশন দেখুন')}">`)}${field('Button text (English)', `<input type="text" name="button_text_en" value="${esc(b.button_text_en ?? 'Shop now')}">`)}</div>
-    <div class="grid g2">${field('Link', `<input type="text" name="link" value="${esc(b.link ?? '/shop')}" placeholder="/shop">`)}</div>
-    <div class="grid g2">${field('Position', `<input type="number" min="0" name="position" value="${b.position ?? 0}">`)}<div style="padding-top:22px">${toggle('is_active', b.is_active !== false, 'Active')}</div></div>`});
+VIEWS.banners = imageEntityView({title: 'Banners', path: '/admin/banners/', noun: 'banner',
+  cardTitle: b => `${b.placement === 'square' ? 'Square banner' : 'Rectangle banner'} #${b.position}`,
+  cardClass: b => b.placement === 'square' ? '' : 'wide',
+  imgHint: '<b>Rectangle (slider, 2:1):</b> <b>1600 × 800 px</b> (min 1200 × 600) — shown on desktop, tablet and mobile.<br><b>Square (1:1):</b> <b>800 × 800 px</b> (min 600 × 600) — shown on the right side of the slider on desktop/tablet only; not shown on mobile.<br>JPG/WebP, under 500 KB. No title is needed — put any text inside the image itself. If you add a button it sits at the bottom-left, so keep that corner free.',
+  cardSub: b => `${b.placement === 'square' ? 'Right side · desktop/tablet only' : 'Slider · all devices'}<br>${b.button_text ? 'Button: ' + esc(b.button_text) : 'No button'}${b.link ? ' → ' + esc(b.link) : ''} · position ${b.position}`,
+  formBody: b => `${field('Placement *', `<select name="placement"><option value="slider" ${b.placement !== 'square' ? 'selected' : ''}>Rectangle slider (2:1) — all devices</option><option value="square" ${b.placement === 'square' ? 'selected' : ''}>Square (1:1) — right side, desktop/tablet only</option></select>`, 'Rectangle banners slide one after another (use as many as you like). Only ONE square banner is shown — the first active one by position.')}
+    <div class="grid g2">${field('Button text (বাংলা) — optional', `<input type="text" name="button_text" value="${esc(b.button_text || '')}" placeholder="e.g. কিনুন">`, 'Leave empty = no button at all')}${field('Button text (English) — optional', `<input type="text" name="button_text_en" value="${esc(b.button_text_en || '')}" placeholder="e.g. Shop now">`, 'Empty = the বাংলা text is shown')}</div>
+    ${field('Link — optional', `<input type="text" name="link" value="${esc(b.link || '')}" placeholder="/shop">`, 'Where the banner and its button go, e.g. /shop or /product/slug. Empty = the banner is not clickable (a button with no link goes to /shop).')}
+    <div class="grid g2">${field('Position', `<input type="number" min="0" name="position" value="${b.position ?? 0}">`, 'Lower shows first')}<div style="padding-top:22px">${toggle('is_active', b.is_active !== false, 'Active')}</div></div>`});
 
 /* -------------------------------- COUPONS -------------------------------- */
 const toLocalDt = s => { if (!s) return ''; const d = new Date(s), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
@@ -1008,9 +1010,8 @@ VIEWS.settings = async (view, alive) => {
   const aboutSrc = s.about_image_src;
   view.innerHTML = `<div class="page-h"><h2>Store settings</h2></div><form id="sf" style="max-width:860px" onsubmit="return false">
     <div class="sec"><h4>Store</h4><div class="grid">${t('store_name', 'Store name')}
-      <div class="grid g2">${t('tagline', 'Tagline (বাংলা)')}${t('tagline_en', 'Tagline (English)')}</div>
-      <div class="grid g2">${t('announcement', 'Announcement bar (বাংলা)', '', 'Top bar of the storefront. Leave both empty to hide.')}${t('announcement_en', 'Announcement bar (English)', '', 'Empty = the বাংলা text is shown')}</div></div></div>
-    <div class="sec"><h4>Contact</h4><div class="grid"><div class="grid g2">${t('phone', 'Phone', 'text', 'Shown in header/footer')}${t('whatsapp', 'WhatsApp number', 'text', 'With 88, no + (e.g. 8801863709122)')}</div>
+      <div class="grid g2">${ta('footer_text', 'Footer text (বাংলা)', 4, 'Shown under the logo in the footer. New lines are kept.')}${ta('footer_text_en', 'Footer text (English)', 4, 'Empty = the বাংলা text is shown')}</div></div></div></div>
+    <div class="sec"><h4>Contact</h4><div class="grid"><div class="grid g2">${t('phone', 'Phone', 'text', 'Shown in the footer and mobile menu')}${t('whatsapp', 'WhatsApp number', 'text', 'With 88, no + (e.g. 8801863709122)')}</div>
       <div class="grid g2">${t('email', 'Email', 'email')}<span></span></div>
       <div class="grid g2">${t('address', 'Address (বাংলা)')}${t('address_en', 'Address (English)')}</div></div></div>
     <div class="sec"><h4>About us</h4><div class="grid">
