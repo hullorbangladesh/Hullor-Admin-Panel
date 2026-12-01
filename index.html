@@ -193,7 +193,8 @@ tbody tr.click:hover td{background:rgba(239,232,216,.35)}
 .vhead{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600}
 @media(max-width:600px){.vrow{grid-template-columns:1fr 1fr 44px 70px 32px}}
 .cardgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
-.ecard{overflow:hidden}.ecard .pic{aspect-ratio:16/9;background:var(--ash);display:flex;align-items:center;justify-content:center;color:var(--gold-dim);font-size:28px;font-weight:700}
+/* sub-category */ .ecard.subcat{border-left:4px solid var(--gold,#b3862f)}
+.ecard{overflow:hidden}.ecard .pic{aspect-ratio:1/1;background:var(--ash);display:flex;align-items:center;justify-content:center;color:var(--gold-dim);font-size:28px;font-weight:700}
 .ecard .pic img{width:100%;height:100%;object-fit:cover}
 .ecard .body{padding:14px}
 .stars{color:var(--gold);letter-spacing:1px}
@@ -637,13 +638,14 @@ function printOrder(o) {
 /* ------------------------------- PRODUCTS -------------------------------- */
 const PS = {search: '', category: '', stock: '', is_active: '', page: 1};
 let CATS = [];
+const catOpts = (sel, none) => { const top = CATS.filter(c => !c.parent), o = (c, label) => `<option value="${c.id}" ${String(c.id) === String(sel ?? '') ? 'selected' : ''}>${label}</option>`; const rows = top.flatMap(t => [o(t, esc(t.name)), ...CATS.filter(c => c.parent === t.id).map(k => o(k, `&nbsp;&nbsp;↳ ${esc(k.name)}`))]); const orphans = CATS.filter(c => c.parent && !CATS.some(x => x.id === c.parent)).map(k => o(k, esc(k.name))); return `<option value="">${none}</option>` + rows.join('') + orphans.join(''); };
 async function loadCats() { try { CATS = await api('/admin/categories/'); } catch (e) { CATS = []; } return CATS; }
 VIEWS.products = async (view, alive) => {
   await loadCats();
   if (!alive()) return;
   view.innerHTML = `<div class="page-h"><h2>Products</h2><button class="btn primary" id="newp">${ic('plus')} Add product</button></div>
     <div class="toolbar"><input type="search" id="psr" placeholder="Search name or code…" value="${esc(PS.search)}" aria-label="Search products">
-      <select id="pcat" aria-label="Category"><option value="">All categories</option>${CATS.map(c => `<option value="${c.id}" ${String(c.id) === String(PS.category) ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
+      <select id="pcat" aria-label="Category">${catOpts(PS.category, 'All categories')}</select>
       <select id="pstock" aria-label="Stock"><option value="">Any stock</option><option value="low" ${PS.stock === 'low' ? 'selected' : ''}>Low stock (≤5)</option><option value="out" ${PS.stock === 'out' ? 'selected' : ''}>Out of stock</option></select>
       <select id="pact" aria-label="Active"><option value="">Active & hidden</option><option value="1" ${PS.is_active === '1' ? 'selected' : ''}>Active only</option><option value="0" ${PS.is_active === '0' ? 'selected' : ''}>Hidden only</option></select></div>
     <div class="card" id="ptbl">${skel()}</div>`;
@@ -694,7 +696,7 @@ async function openProduct(id) {
       <div class="grid g2">${field('Name (বাংলা / default) *', `<input type="text" name="name" value="${esc(p.name)}" required>`)}
         ${field('Name (English)', `<input type="text" name="name_en" value="${esc(p.name_en || '')}">`, 'Shown on the English site. Empty = default name')}</div>
       <div class="grid g2">${field('Product code', `<input type="text" name="code" value="${esc(p.code)}" placeholder="Auto-generated if empty" style="text-transform:uppercase">`, 'Customer-facing code, e.g. FMSH001')}</div>
-      <div class="grid g3">${field('Category', `<select name="category"><option value="">— None —</option>${CATS.map(c => `<option value="${c.id}" ${String(c.id) === String(p.category) ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>`)}
+      <div class="grid g3">${field('Category', `<select name="category">${catOpts(p.category, '— None —')}</select>`)}
         ${field('Price (৳) *', `<input type="number" min="0" name="price" value="${p.price}" required>`)}
         ${field('Old price (৳)', `<input type="number" min="0" name="old_price" value="${p.old_price ?? ''}">`, 'Shows a discount badge')}</div>
       ${field('Description (বাংলা / default)', `<textarea name="description" rows="4">${esc(p.description)}</textarea>`)}
@@ -829,12 +831,13 @@ function bindPreview(root) {
   const fi = $('input[name=image]', root), pv = $('#ipv', root);
   if (fi) fi.onchange = () => { if (fi.files[0]) pv.innerHTML = `<img class="thumb" style="width:120px;height:80px" src="${URL.createObjectURL(fi.files[0])}" alt="">`; };
 }
-function imageEntityView({title, path, noun, cardTitle, cardSub, formBody, extraFields, imgHint}) {
+function imageEntityView({title, path, noun, cardTitle, cardSub, formBody, extraFields, imgHint, sortItems, cardClass, deleteNote}) {
   return async (view, alive) => {
     const load = async () => {
-      const items = await api(path);
+      let items = await api(path);
       if (!alive()) return;
-      $('#grid').innerHTML = items.length ? items.map(it => `<div class="card ecard"><div class="pic">${it.image_src ? `<img src="${esc(it.image_src)}" alt="" loading="lazy">` : esc((cardTitle(it) || 'H')[0].toUpperCase())}</div>
+      if (sortItems) items = sortItems(items);
+      $('#grid').innerHTML = items.length ? items.map(it => `<div class="card ecard ${cardClass ? cardClass(it) : ''}"><div class="pic">${it.image_src ? `<img src="${esc(it.image_src)}" alt="" loading="lazy">` : esc((cardTitle(it) || 'H')[0].toUpperCase())}</div>
         <div class="body"><div class="flex between"><b>${esc(cardTitle(it))}</b><span class="pill ${it.is_active ? 'ok' : ''}">${it.is_active ? 'Active' : 'Hidden'}</span></div><div class="muted small" style="margin:4px 0 10px">${cardSub(it)}</div>
         <div class="flex"><button class="btn sm" data-edit="${it.id}">${ic('edit')} Edit</button><button class="btn sm danger" data-del="${it.id}" aria-label="Delete">${ic('trash')}</button></div></div></div>`).join('') : `<div class="card" style="grid-column:1/-1">${emptyHtml(`No ${noun}s yet`, 'cats')}</div>`;
       view._items = items;
@@ -860,19 +863,34 @@ function imageEntityView({title, path, noun, cardTitle, cardSub, formBody, extra
     $('#grid').onclick = async e => {
       const ed = e.target.closest('[data-edit]'), dl = e.target.closest('[data-del]');
       if (ed) open(view._items.find(i => String(i.id) === ed.dataset.edit));
-      if (dl && await confirmBox(`Delete this ${noun}?`, {danger: true, okText: 'Delete'})) {
+      if (dl && await confirmBox(`Delete this ${noun}?${deleteNote ? deleteNote(view._items.find(i => String(i.id) === dl.dataset.del)) : ''}`, {danger: true, okText: 'Delete'})) {
         try { await api(`${path}${dl.dataset.del}/`, {method: 'DELETE'}); toast('Deleted'); load(); } catch (er) { toast(errMsg(er), 'err'); }
       }
     };
     await load();
   };
 }
-VIEWS.categories = imageEntityView({title: 'Categories', path: '/admin/categories/', noun: 'category', cardTitle: c => c.name,
-  imgHint: '<b>Best size: 800 × 800 px</b> (square 1:1), JPG/WebP, under 300 KB. Shown as a square category tile on the homepage.',
-  cardSub: c => `/${esc(c.slug)} · ${c.product_count} product${c.product_count === 1 ? '' : 's'} · position ${c.position}`,
-  formBody: c => `<div class="grid g2">${field('Name (বাংলা / default) *', `<input type="text" name="name" value="${esc(c.name || '')}" required>`)}${field('Name (English)', `<input type="text" name="name_en" value="${esc(c.name_en || '')}">`, 'Empty = default name')}</div>
+let CATEGORY_ITEMS = [];
+const treeSort = items => {
+  const tops = items.filter(c => !c.parent), kids = t => items.filter(c => c.parent === t.id);
+  const orphans = items.filter(c => c.parent && !items.some(x => x.id === c.parent));
+  return [...tops.flatMap(t => [t, ...kids(t)]), ...orphans];
+};
+VIEWS.categories = imageEntityView({title: 'Categories', path: '/admin/categories/', noun: 'category',
+  cardTitle: c => (c.parent ? '↳ ' : '') + c.name,
+  sortItems: items => { CATEGORY_ITEMS = items; return treeSort(items); },
+  cardClass: c => c.parent ? 'subcat' : '',
+  deleteNote: c => c && c.children_count ? ` Its ${c.children_count} sub-categor${c.children_count === 1 ? 'y' : 'ies'} will become top-level categories.` : '',
+  imgHint: '<b>Best size: 800 × 800 px</b> (square 1:1), JPG/WebP, under 300 KB. Shown as a square category tile on the homepage (sub-category images are optional).',
+  cardSub: c => `${c.parent ? `Sub-category of <b>${esc(c.parent_name || '')}</b><br>` : (c.children_count ? `${c.children_count} sub-categor${c.children_count === 1 ? 'y' : 'ies'}<br>` : '')}/${esc(c.slug)} · ${c.product_count} product${c.product_count === 1 ? '' : 's'} · position ${c.position}`,
+  formBody: c => {
+    const tops = CATEGORY_ITEMS.filter(x => !x.parent && x.id !== c.id), locked = c.children_count > 0;
+    const parentSel = `<select name="parent" ${locked ? 'disabled' : ''}><option value="">— None (top-level category) —</option>${tops.map(x => `<option value="${x.id}" ${String(x.id) === String(c.parent ?? '') ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>`;
+    return `<div class="grid g2">${field('Name (বাংলা / default) *', `<input type="text" name="name" value="${esc(c.name || '')}" required>`)}${field('Name (English)', `<input type="text" name="name_en" value="${esc(c.name_en || '')}">`, 'Empty = default name')}</div>
+    ${field('Parent category', parentSel, locked ? 'This category has sub-categories, so it cannot become a sub-category itself.' : 'Pick a parent to make this a sub-category (only one level). Leave empty for a main category.')}
     <div class="grid g2">${field('Slug', `<input type="text" name="slug" value="${esc(c.slug || '')}" placeholder="auto">`, 'URL part, e.g. shirt')}</div>
-    <div class="grid g2">${field('Position', `<input type="number" min="0" name="position" value="${c.position ?? 0}">`, 'Lower shows first')}<div style="padding-top:22px">${toggle('is_active', c.is_active !== false, 'Active')}</div></div>`});
+    <div class="grid g2">${field('Position', `<input type="number" min="0" name="position" value="${c.position ?? 0}">`, 'Lower shows first (inside its parent)')}<div style="padding-top:22px">${toggle('is_active', c.is_active !== false, 'Active')}</div></div>`;
+  }});
 VIEWS.banners = imageEntityView({title: 'Banners', path: '/admin/banners/', noun: 'banner', cardTitle: b => b.title,
   imgHint: '<b>Best size: 1000 × 1000 px</b> (square 1:1, min 800 × 800), JPG/WebP, under 500 KB. Shown in the homepage hero slider; keep the main subject and text in the middle.',
   cardSub: b => `${esc(b.subtitle || '')}<br>Link: ${esc(b.link || '—')} · position ${b.position}`,
