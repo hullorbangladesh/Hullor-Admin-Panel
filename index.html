@@ -427,7 +427,7 @@ function showLogin(msg = '') {
 }
 const NAV = [
   ['dashboard', 'Dashboard', 'dash'], ['orders', 'Orders', 'orders'], ['products', 'Products', 'products'],
-  ['categories', 'Categories', 'cats'], ['banners', 'Banners', 'banners'], ['coupons', 'Coupons', 'coupons'],
+  ['categories', 'Categories', 'cats'], ['subcategories', 'Sub-categories', 'cats'], ['collections', 'Collections', 'cats'], ['banners', 'Banners', 'banners'], ['coupons', 'Coupons', 'coupons'],
   ['customers', 'Customers', 'users'], ['reviews', 'Reviews', 'star'], ['settings', 'Settings', 'gear']
 ];
 function showApp() {
@@ -639,7 +639,12 @@ function printOrder(o) {
 /* ------------------------------- PRODUCTS -------------------------------- */
 const PS = {search: '', category: '', stock: '', is_active: '', page: 1};
 let CATS = [];
-const catOpts = (sel, none) => { const top = CATS.filter(c => !c.parent), o = (c, label) => `<option value="${c.id}" ${String(c.id) === String(sel ?? '') ? 'selected' : ''}>${label}</option>`; const rows = top.flatMap(t => [o(t, esc(t.name)), ...CATS.filter(c => c.parent === t.id).map(k => o(k, `&nbsp;&nbsp;↳ ${esc(k.name)}`))]); const orphans = CATS.filter(c => c.parent && !CATS.some(x => x.id === c.parent)).map(k => o(k, esc(k.name))); return `<option value="">${none}</option>` + rows.join('') + orphans.join(''); };
+const catOpts = (sel, none) => {
+  const kids = id => CATS.filter(c => (c.parent ?? null) === id);
+  const o = (c, d) => `<option value="${c.id}" ${String(c.id) === String(sel ?? '') ? 'selected' : ''}>${'&nbsp;&nbsp;&nbsp;'.repeat(d)}${d ? '↳ ' : ''}${esc(c.name)}</option>`;
+  const walk = (c, d) => [o(c, d), ...kids(c.id).flatMap(k => walk(k, d + 1))];
+  return `<option value="">${none}</option>` + kids(null).flatMap(t => walk(t, 0)).join('');
+};
 async function loadCats() { try { CATS = await api('/admin/categories/'); } catch (e) { CATS = []; } return CATS; }
 VIEWS.products = async (view, alive) => {
   await loadCats();
@@ -697,7 +702,7 @@ async function openProduct(id) {
       <div class="grid g2">${field('Name (বাংলা / default) *', `<input type="text" name="name" value="${esc(p.name)}" required>`)}
         ${field('Name (English)', `<input type="text" name="name_en" value="${esc(p.name_en || '')}">`, 'Shown on the English site. Empty = default name')}</div>
       <div class="grid g2">${field('Product code', `<input type="text" name="code" value="${esc(p.code)}" placeholder="Auto-generated if empty" style="text-transform:uppercase">`, 'Customer-facing code, e.g. FMSH001')}</div>
-      <div class="grid g3">${field('Category', `<select name="category">${catOpts(p.category, '— None —')}</select>`)}
+      <div class="grid g3">${field('Category / Sub-category / Collection', `<select name="category">${catOpts(p.category, '— None —')}</select>`)}
         ${field('Price (৳) *', `<input type="number" min="0" name="price" value="${p.price}" required>`)}
         ${field('Old price (৳)', `<input type="number" min="0" name="old_price" value="${p.old_price ?? ''}">`, 'Shows a discount badge')}</div>
       ${field('Description (বাংলা / default)', `<textarea name="description" rows="4">${esc(p.description)}</textarea>`)}
@@ -872,26 +877,41 @@ function imageEntityView({title, path, noun, cardTitle, cardSub, formBody, extra
   };
 }
 let CATEGORY_ITEMS = [];
-const treeSort = items => {
-  const tops = items.filter(c => !c.parent), kids = t => items.filter(c => c.parent === t.id);
-  const orphans = items.filter(c => c.parent && !items.some(x => x.id === c.parent));
-  return [...tops.flatMap(t => [t, ...kids(t)]), ...orphans];
+/* তিন স্তর: Category (level 1) → Sub-category (level 2) → Collection (level 3). একই API, level দিয়ে আলাদা পেজ। */
+const LEVELS = {
+  1: {title: 'Categories', noun: 'category', child: 'sub-categories'},
+  2: {title: 'Sub-categories', noun: 'sub-category', child: 'collections', parentLevel: 1, parentLabel: 'Category', parentPage: 'Categories'},
+  3: {title: 'Collections', noun: 'collection', child: null, parentLevel: 2, parentLabel: 'Sub-category', parentPage: 'Sub-categories'},
 };
-VIEWS.categories = imageEntityView({title: 'Categories', path: '/admin/categories/', noun: 'category',
-  cardTitle: c => (c.parent ? '↳ ' : '') + c.name,
-  sortItems: items => { CATEGORY_ITEMS = items; return treeSort(items); },
-  cardClass: c => c.parent ? 'subcat' : '',
-  deleteNote: c => c && c.children_count ? ` Its ${c.children_count} sub-categor${c.children_count === 1 ? 'y' : 'ies'} will become top-level categories.` : '',
-  imgHint: '<b>Best size: 800 × 800 px</b> (square 1:1), JPG/WebP, under 300 KB. Shown as a square category tile on the homepage (sub-category images are optional).',
-  cardSub: c => `${c.parent ? `Sub-category of <b>${esc(c.parent_name || '')}</b><br>` : (c.children_count ? `${c.children_count} sub-categor${c.children_count === 1 ? 'y' : 'ies'}<br>` : '')}/${esc(c.slug)} · ${c.product_count} product${c.product_count === 1 ? '' : 's'} · position ${c.position}`,
-  formBody: c => {
-    const tops = CATEGORY_ITEMS.filter(x => !x.parent && x.id !== c.id), locked = c.children_count > 0;
-    const parentSel = `<select name="parent" ${locked ? 'disabled' : ''}><option value="">— None (top-level category) —</option>${tops.map(x => `<option value="${x.id}" ${String(x.id) === String(c.parent ?? '') ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>`;
-    return `<div class="grid g2">${field('Name (বাংলা / default) *', `<input type="text" name="name" value="${esc(c.name || '')}" required>`)}${field('Name (English)', `<input type="text" name="name_en" value="${esc(c.name_en || '')}">`, 'Empty = default name')}</div>
-    ${field('Parent category', parentSel, locked ? 'This category has sub-categories, so it cannot become a sub-category itself.' : 'Pick a parent to make this a sub-category (only one level). Leave empty for a main category.')}
-    <div class="grid g2">${field('Slug', `<input type="text" name="slug" value="${esc(c.slug || '')}" placeholder="auto">`, 'URL part, e.g. shirt')}</div>
-    <div class="grid g2">${field('Position', `<input type="number" min="0" name="position" value="${c.position ?? 0}">`, 'Lower shows first (inside its parent)')}<div style="padding-top:22px">${toggle('is_active', c.is_active !== false, 'Active')}</div></div>`;
-  }});
+const catLevelView = level => {
+  const L = LEVELS[level];
+  const cmp = (a, b) => (a.parent_path || '').localeCompare(b.parent_path || '') || (a.parent_name || '').localeCompare(b.parent_name || '') || (a.position - b.position) || a.name.localeCompare(b.name);
+  return imageEntityView({title: L.title, path: '/admin/categories/', noun: L.noun,
+    cardTitle: c => c.name,
+    sortItems: items => { CATEGORY_ITEMS = items; return items.filter(c => c.level === level).sort(cmp); },
+    deleteNote: c => c && c.children_count ? ` It still has ${c.children_count} ${L.child}. Delete or move them first.` : '',
+    imgHint: level === 1
+      ? '<b>Best size: 800 × 800 px</b> (square 1:1), JPG/WebP, under 300 KB. Shown as a square tile on the homepage.'
+      : '<b>Image is optional.</b> If you add one: <b>800 × 800 px</b> (square 1:1), JPG/WebP, under 300 KB.',
+    cardSub: c => `${level > 1 ? `${L.parentLabel}: <b>${esc(c.parent_path || '—')}</b><br>` : ''}${c.children_count ? `${c.children_count} ${c.children_count === 1 ? L.child.replace(/ies$/, 'y').replace(/s$/, '') : L.child}<br>` : ''}/${esc(c.slug)} · ${c.product_count} product${c.product_count === 1 ? '' : 's'} · position ${c.position}`,
+    formBody: c => {
+      let parentField = '';
+      if (level > 1) {
+        const opts = CATEGORY_ITEMS.filter(x => x.level === L.parentLevel).sort(cmp);
+        parentField = field(`${L.parentLabel} *`, `<select name="parent" required><option value="">— Select a ${L.parentLabel.toLowerCase()} —</option>${opts.map(x => `<option value="${x.id}" ${String(x.id) === String(c.parent ?? '') ? 'selected' : ''}>${esc(x.full_path || x.name)}</option>`).join('')}</select>`,
+          opts.length ? `A ${L.noun} always belongs to one ${L.parentLabel.toLowerCase()}.` : `No ${L.parentLabel.toLowerCase()} exists yet — create one on the “${L.parentPage}” page first.`);
+      }
+      return `<input type="hidden" name="target_level" value="${level}">
+      <div class="grid g2">${field('Name (বাংলা / default) *', `<input type="text" name="name" value="${esc(c.name || '')}" required>`)}${field('Name (English)', `<input type="text" name="name_en" value="${esc(c.name_en || '')}">`, 'Empty = default name')}</div>
+      ${parentField}
+      <div class="grid g2">${field('Slug', `<input type="text" name="slug" value="${esc(c.slug || '')}" placeholder="auto">`, 'URL part, e.g. shirt')}${field('Position', `<input type="number" min="0" name="position" value="${c.position ?? 0}">`, 'Lower shows first')}</div>
+      <div>${toggle('is_active', c.is_active !== false, 'Active')}</div>`;
+    }});
+};
+VIEWS.categories = catLevelView(1);
+VIEWS.subcategories = catLevelView(2);
+VIEWS.collections = catLevelView(3);
+
 VIEWS.banners = imageEntityView({title: 'Banners', path: '/admin/banners/', noun: 'banner',
   cardTitle: b => `${b.placement === 'square' ? 'Square banner' : 'Rectangle banner'} #${b.position}`,
   cardClass: b => b.placement === 'square' ? '' : 'wide',
