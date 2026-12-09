@@ -195,6 +195,12 @@ tbody tr.click:hover td{background:rgba(239,232,216,.35)}
 .cardgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
 /* sub-category */ .ecard.subcat{border-left:4px solid var(--gold,#b3862f)}
 .ecard.wide .pic{aspect-ratio:2/1}
+.lpcard{display:flex;flex-direction:column;gap:8px;padding:14px}.lpcard h4{margin:0;font-size:15px}.lpcard .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.lpcard .stats{display:flex;gap:16px;font-size:13px}.lpcard .stats b{font-size:17px;display:block}
+.lpcard .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.lpsec{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px;background:var(--card,#fff)}.lpsec>h4{margin:0 0 10px;font-size:14px;text-transform:uppercase;letter-spacing:.06em;color:var(--gold-dim)}
+.rrow{display:flex;gap:8px;margin-bottom:8px;align-items:flex-start}.rrow input,.rrow textarea{flex:1;min-width:0}.rrow .btn{flex:0 0 auto}
+.lpimgs{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.lpimgs .li{position:relative;width:78px;height:78px;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:var(--ash)}.lpimgs .li img{width:100%;height:100%;object-fit:cover}.lpimgs .li button{position:absolute;top:2px;right:2px;border:0;background:rgba(0,0,0,.6);color:#fff;border-radius:50%;width:20px;height:20px;line-height:18px;cursor:pointer}
+.chk-grid{display:flex;gap:16px;flex-wrap:wrap}
 .ecard{overflow:hidden}.ecard .pic{aspect-ratio:1/1;background:var(--ash);display:flex;align-items:center;justify-content:center;color:var(--gold-dim);font-size:28px;font-weight:700}
 .ecard .pic img{width:100%;height:100%;object-fit:cover}
 .ecard .body{padding:14px}
@@ -228,6 +234,7 @@ details.api{margin-top:14px;font-size:13px}details.api summary{cursor:pointer;co
    ▸ Render backend URL এখানে একবার বসান (লগইন পেজে আর Server URL দেখানো হয় না):
    ========================================================================== */
 const API_URL = "https://hullor-api-9yzj.onrender.com";
+const SITE_URL = "https://hullor-web.vercel.app";   // স্টোরফ্রন্টের URL (ল্যান্ডিং পেজের লিংক) — নিজের ডোমেইন চালু হলে এখানে বদলান, যেমন https://www.tryhullor.com
 
 /* ------------------------------- helpers -------------------------------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -427,7 +434,7 @@ function showLogin(msg = '') {
 }
 const NAV = [
   ['dashboard', 'Dashboard', 'dash'], ['orders', 'Orders', 'orders'], ['products', 'Products', 'products'],
-  ['categories', 'Categories', 'cats'], ['subcategories', 'Sub-categories', 'cats'], ['collections', 'Collections', 'cats'], ['banners', 'Banners', 'banners'], ['coupons', 'Coupons', 'coupons'],
+  ['categories', 'Categories', 'cats'], ['subcategories', 'Sub-categories', 'cats'], ['collections', 'Collections', 'cats'], ['banners', 'Banners', 'banners'], ['landing', 'Landing pages', 'banners'], ['coupons', 'Coupons', 'coupons'],
   ['customers', 'Customers', 'users'], ['reviews', 'Reviews', 'star'], ['settings', 'Settings', 'gear']
 ];
 function showApp() {
@@ -495,7 +502,7 @@ VIEWS.dashboard = async (view, alive) => {
   </div>
   <div class="card" style="margin-bottom:14px"><div class="card-h"><h3>Recent orders</h3><a class="btn sm" href="#/orders">View all</a></div>
     ${d.recent_orders.length ? `<div class="tbl-wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Status</th><th>Payment</th><th class="right">Total</th><th>Date</th></tr></thead><tbody>
-    ${d.recent_orders.map(o => `<tr class="click" data-order="${o.id}"><td><b class="mono">${esc(o.number)}</b></td><td>${esc(o.customer_name)}<div class="muted small">${esc(o.phone)}</div></td><td>${stPill(o.status)}</td><td>${payPill(o.payment_status)}</td><td class="right nowrap"><b>${money(o.total)}</b></td><td class="muted nowrap">${fmtDate(o.created_at)}</td></tr>`).join('')}</tbody></table></div>` : emptyHtml('No orders yet', 'orders')}</div>
+    ${d.recent_orders.map(o => `<tr class="click" data-order="${o.id}"><td><b class="mono">${esc(o.number)}</b>${o.source === 'landing' ? `<div><span class="pill" style="background:#e8e1f5;color:#5b3fa0">LP · ${esc(o.landing_slug || '')}</span></div>` : ''}</td><td>${esc(o.customer_name)}<div class="muted small">${esc(o.phone)}</div></td><td>${stPill(o.status)}</td><td>${payPill(o.payment_status)}</td><td class="right nowrap"><b>${money(o.total)}</b></td><td class="muted nowrap">${fmtDate(o.created_at)}</td></tr>`).join('')}</tbody></table></div>` : emptyHtml('No orders yet', 'orders')}</div>
   <div class="dash-grid" style="grid-template-columns:1fr 1fr">
     <div class="card"><div class="card-h"><h3>Low stock</h3><a class="btn sm" href="#/products">Products</a></div><div class="card-b">${d.low_stock.length ? d.low_stock.map(p => `<div class="list-row"><span><b>${esc(p.name)}</b> <span class="muted mono">${esc(p.code)}</span></span><span class="pill ${p.stock ? 'warn' : 'bad'}">${p.stock ? p.stock + ' left' : 'Out of stock'}</span></div>`).join('') : '<span class="muted">All products are well stocked 🎉</span>'}</div></div>
     <div class="card"><div class="card-h"><h3>Top selling</h3></div><div class="card-b">${d.top_products.length ? d.top_products.map((p, i) => `<div class="list-row"><span>${i + 1}. <b>${esc(p.name)}</b> <span class="muted mono">${esc(p.code)}</span></span><b>${num(p.qty)} sold</b></div>`).join('') : '<span class="muted">No sales yet</span>'}</div></div>
@@ -531,20 +538,22 @@ function drawChart(host, data) {
 }
 
 /* -------------------------------- ORDERS --------------------------------- */
-const OS = {status: '', search: '', date_from: '', date_to: '', page: 1};
+const OS = {status: '', search: '', date_from: '', date_to: '', source: '', landing: '', page: 1};
 let LAST_ORDERS = [];
 VIEWS.orders = async (view, alive) => {
   view.innerHTML = `<div class="page-h"><h2>Orders</h2><button class="btn" id="csv">${ic('dl')} Export CSV (this page)</button></div>
     <div class="tabs" id="tabs"></div>
     <div class="toolbar"><input type="search" id="osr" placeholder="Search order #, name or phone…" value="${esc(OS.search)}" aria-label="Search orders">
+      <select id="osrc" aria-label="Order source"><option value="">All sources</option><option value="landing" ${OS.source === 'landing' ? 'selected' : ''}>Landing pages only</option></select>
       <label class="flex small muted">From <input type="date" id="ofrom" value="${OS.date_from}"></label>
       <label class="flex small muted">To <input type="date" id="oto" value="${OS.date_to}"></label>
       <button class="btn sm ghost" id="oclr">Clear</button></div>
     <div class="card" id="otbl">${skel()}</div>`;
   $('#osr').oninput = debounce(e => { OS.search = e.target.value.trim(); OS.page = 1; loadOrders(alive); });
+  $('#osrc').onchange = e => { OS.source = e.target.value; if (!OS.source) OS.landing = ''; OS.page = 1; loadOrders(alive); };
   $('#ofrom').onchange = e => { OS.date_from = e.target.value; OS.page = 1; loadOrders(alive); };
   $('#oto').onchange = e => { OS.date_to = e.target.value; OS.page = 1; loadOrders(alive); };
-  $('#oclr').onclick = () => { Object.assign(OS, {status: '', search: '', date_from: '', date_to: '', page: 1}); VIEWS.orders(view, alive); };
+  $('#oclr').onclick = () => { Object.assign(OS, {status: '', search: '', date_from: '', date_to: '', source: '', landing: '', page: 1}); VIEWS.orders(view, alive); };
   $('#csv').onclick = exportOrdersCsv;
   $('#tabs').onclick = e => { const t = e.target.closest('[data-st]'); if (t) { OS.status = t.dataset.st; OS.page = 1; loadOrders(alive); } };
   $('#otbl').onclick = e => {
@@ -593,6 +602,7 @@ async function openOrder(id) {
       <div><span>Delivery</span><span>${money(o.delivery_charge)}</span></div><div class="t"><span>Total (Cash on delivery)</span><span>${money(o.total)}</span></div></div></div>
     <div class="sec"><h4>Customer & delivery</h4><dl class="kv"><dt>Name</dt><dd>${esc(o.customer_name)}</dd><dt>Phone</dt><dd><a href="tel:${esc(o.phone)}">${esc(o.phone)}</a></dd>
       ${o.email ? `<dt>Email</dt><dd>${esc(o.email)}</dd>` : ''}<dt>District</dt><dd>${esc(o.district)}</dd><dt>Address</dt><dd>${esc(o.address)}</dd>
+      ${o.source === 'landing' ? `<dt>Source</dt><dd>Landing page: <b>${esc(o.landing_title || o.landing_slug || '')}</b><div class="small muted">${esc(Object.entries(o.utm || {}).map(([k, v]) => k + '=' + v).join(' · ') || 'no campaign data')}</div></dd>` : ''}
       <dt>Saved as</dt><dd class="small muted">BN: ${esc([o.customer_name_bn, o.address_bn].filter(Boolean).join(' · ') || '—')}<br>EN: ${esc([o.customer_name_en, o.address_en].filter(Boolean).join(' · ') || '—')}</dd>
       ${o.note ? `<dt>Note</dt><dd>${esc(o.note)}</dd>` : ''}<dt>Account</dt><dd>${o.customer ? esc(o.customer.name) + ' · ' + esc(o.customer.phone) : '—'}</dd><dt>Placed</dt><dd>${fmtDate(o.created_at)}</dd></dl></div>
     <div class="sec"><h4>Timeline</h4><ul class="tline">${[...o.history].reverse().map(h => `<li>${stPill(h.status)} <span class="muted small">${fmtDate(h.created_at)}</span>${h.note ? `<div class="small">${esc(h.note)}</div>` : ''}</li>`).join('')}</ul></div>`;
@@ -1046,6 +1056,12 @@ VIEWS.settings = async (view, alive) => {
     <div class="sec"><h4>Delivery charges</h4><div class="grid g3">${t('delivery_charge_dhaka', 'Inside Dhaka (৳)', 'number', 'Charged on every order')}${t('delivery_charge_outside', 'Outside Dhaka (৳)', 'number', 'Charged on every order')}${t('free_delivery_above', 'No delivery charge above (৳)', 'number', 'Optional. Empty = always charge')}</div></div>
     <div class="sec"><h4>Checkout</h4><div class="grid">${toggle('require_otp', s.require_otp !== false, 'Also require an SMS OTP for orders placed without logging in (OFF by default)')}
       <small class="muted">Registration and password reset always use an SMS OTP. Keep this OFF so guests can order without OTP.</small></div></div>
+    <div class="sec"><h4>Meta Pixel & Conversions API (default for landing pages)</h4><div class="grid">
+      <div class="grid g2">${t('meta_pixel_id', 'Pixel ID', 'Used by every landing page that has no Pixel of its own')}${t('meta_test_event_code', 'Test event code', 'Events Manager → Test events')}</div>
+      ${field('Conversions API access token', `<input type="password" name="meta_capi_token" value="" autocomplete="new-password" placeholder="${s.meta_capi_token_set ? '●●●●●● saved — leave empty to keep' : 'Paste token (optional)'}">`, 'Events Manager → your Pixel → Settings → Conversions API → Generate access token. Never shown again after saving.')}
+      ${s.meta_capi_token_set ? toggle('clear_meta_token', false, 'Remove the saved token') : ''}
+      ${t('meta_graph_version', 'Graph API version', 'Keep the default (v25.0) unless Meta asks you to update')}
+      <small class="muted">Also verify your domain in Meta Business Settings → Brand safety → Domains.</small></div></div>
     <div class="sec"><h4>System check</h4><div class="grid">
       <small class="muted">If OTP SMS is not arriving or uploaded images are not showing on the website, run this check — it shows the exact reason.</small>
       <div class="flex" style="flex-wrap:wrap;gap:8px;align-items:center"><button type="button" class="btn" id="chk">Check SMS &amp; image storage</button>
@@ -1080,6 +1096,8 @@ VIEWS.settings = async (view, alive) => {
     f.delivery_charge_dhaka = String(+f.delivery_charge_dhaka || 0); f.delivery_charge_outside = String(+f.delivery_charge_outside || 0);
     Object.entries(f).forEach(([k, v]) => {
       if (k === 'about_image') { if (v && v[0]) fd.append('about_image', v[0]); }
+      else if (k === 'meta_capi_token') { if (v && v.trim()) fd.append(k, v.trim()); else if (f.clear_meta_token) fd.append(k, ''); }
+      else if (k === 'clear_meta_token') { /* উপরে সামলানো হয়েছে */ }
       else if (typeof v === 'boolean') { if (k !== 'remove_about_image' || v) fd.append(k, v ? 'true' : 'false'); }
       else fd.append(k, v);
     });
@@ -1087,6 +1105,176 @@ VIEWS.settings = async (view, alive) => {
     catch (er) { toast(errMsg(er), 'err'); }
   });
 };
+
+/* ------------------------------- LANDING PAGES ------------------------------- */
+const LPX = {products: null};
+async function lpProducts() {
+  if (LPX.products) return LPX.products;
+  let out = [], page = 1;
+  for (;;) {
+    const d = await api('/admin/products/' + qs({page, page_size: 100}));
+    if (Array.isArray(d)) { out = d; break; }
+    out = out.concat(d.results || []);
+    if (!d.next || page >= 30) break;
+    page++;
+  }
+  return (LPX.products = out);
+}
+const copyText = async (text, ok = 'Copied') => { try { await navigator.clipboard.writeText(text); toast(ok); } catch { prompt('Copy this:', text); } };
+const lpUrl = slug => `${SITE_URL}/lp/${slug}`;
+const lpAdUrl = slug => `${lpUrl(slug)}?utm_source=facebook&utm_medium=paid&utm_campaign={{campaign.name}}&utm_content={{ad.name}}&ad_id={{ad.id}}&adset_id={{adset.id}}&campaign_id={{campaign.id}}&placement={{placement}}`;
+
+VIEWS.landing = async (view, alive) => {
+  view.innerHTML = `<div class="page-h"><h2>Landing pages</h2><button class="btn primary" id="addb">${ic('plus')} New landing page</button></div>
+    <p class="muted small" style="margin:-4px 0 14px;max-width:760px">One product per page for Meta (Facebook / Instagram) ads. Customers order directly on the page — no cart. The Meta Pixel and its events load <b>only</b> on these pages.</p>
+    <div id="lpl">${skel()}</div>`;
+  const card = p => `<div class="card lpcard">
+      <div class="row"><h4>${esc(p.title)}</h4><span class="pill">${p.lang === 'en' ? 'English' : 'বাংলা'}</span><span class="pill" style="${p.is_active ? 'background:#e1efe5;color:#2e6b4d' : 'background:#f4dcd6;color:#b1442c'}">${p.is_active ? 'Active' : 'Off'}</span></div>
+      <div class="muted small">Product: <b>${esc(p.product_name)}</b></div>
+      <div class="small"><a href="${esc(lpUrl(p.slug))}" target="_blank" rel="noopener">/lp/${esc(p.slug)}</a></div>
+      <div class="stats"><div><b>${p.orders_count}</b>orders</div><div><b>${money(p.revenue)}</b>revenue</div></div>
+      <div class="muted small">Pixel: ${p.pixel_id ? esc(p.pixel_id) : 'default (Settings)'} · Server events (CAPI): ${p.capi_token_set ? 'token set' : 'default / none'}</div>
+      <div class="acts"><button class="btn sm" data-act="edit" data-id="${p.id}">Edit</button><button class="btn sm" data-act="copy" data-id="${p.id}" data-slug="${esc(p.slug)}">Copy link</button><button class="btn sm" data-act="copyad" data-slug="${esc(p.slug)}">Copy ad URL</button><button class="btn sm" data-act="orders" data-id="${p.id}">Orders</button><button class="btn sm" data-act="dup" data-id="${p.id}">Duplicate</button><button class="btn sm danger" data-act="del" data-id="${p.id}">Delete</button></div></div>`;
+  const load = async () => {
+    const items = await api('/admin/landing-pages/'); if (!alive()) return;
+    $('#lpl').innerHTML = items.length ? `<div class="cardgrid" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr))">${items.map(card).join('')}</div>` : emptyHtml('No landing pages yet', 'Create your first one-product page for a Meta ad.');
+  };
+  await load();
+  $('#addb').onclick = () => openLanding(null, load);
+  $('#lpl').onclick = async e => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const id = b.dataset.id, act = b.dataset.act;
+    if (act === 'edit') openLanding(id, load);
+    else if (act === 'copy') copyText(lpUrl(b.dataset.slug), 'Link copied');
+    else if (act === 'copyad') copyText(lpAdUrl(b.dataset.slug), 'Ad URL (with Meta tracking parameters) copied');
+    else if (act === 'orders') { Object.assign(OS, {status: '', search: '', source: 'landing', landing: id, page: 1}); location.hash = '#/orders'; }
+    else if (act === 'dup') { try { await api(`/admin/landing-pages/${id}/duplicate/`, {method: 'POST'}); toast('Duplicated (inactive copy)'); load(); } catch (er) { toast(errMsg(er), 'err'); } }
+    else if (act === 'del' && await confirmBox('Delete this landing page? Its orders are kept.', {danger: true, okText: 'Delete'})) {
+      try { await api(`/admin/landing-pages/${id}/`, {method: 'DELETE'}); toast('Deleted'); load(); } catch (er) { toast(errMsg(er), 'err'); }
+    }
+  };
+};
+
+/* সারি-ভিত্তিক ফিল্ড (benefits / FAQ / reviews / bundles) */
+function repeater(host, rows, cols, addLabel, max = 30) {
+  const draw = () => {
+    host.innerHTML = rows.map((r, i) => `<div class="rrow" data-i="${i}">${cols.map(c => c.type === 'textarea'
+      ? `<textarea data-k="${c.k}" rows="2" placeholder="${esc(c.ph || '')}">${esc(r[c.k] ?? '')}</textarea>`
+      : `<input type="${c.type || 'text'}" data-k="${c.k}" value="${esc(r[c.k] ?? '')}" placeholder="${esc(c.ph || '')}" ${c.type === 'number' ? 'min="0" style="max-width:110px"' : ''}>`).join('')}<button type="button" class="btn sm danger" data-rdel aria-label="Remove">×</button></div>`).join('')
+      + (rows.length < max ? `<button type="button" class="btn sm" data-radd>+ ${addLabel}</button>` : '');
+  };
+  host.oninput = e => { const row = e.target.closest('.rrow'); if (row && e.target.dataset.k) rows[+row.dataset.i][e.target.dataset.k] = e.target.type === 'number' ? e.target.value : e.target.value; };
+  host.onclick = e => {
+    if (e.target.closest('[data-radd]')) { rows.push(Object.fromEntries(cols.map(c => [c.k, c.def ?? '']))); draw(); }
+    const d = e.target.closest('[data-rdel]'); if (d) { rows.splice(+d.closest('.rrow').dataset.i, 1); draw(); }
+  };
+  draw();
+}
+
+async function openLanding(id, done) {
+  let prods, cur = null;
+  try { [prods, cur] = await Promise.all([lpProducts(), id ? api(`/admin/landing-pages/${id}/`) : null]); } catch (er) { return toast(errMsg(er), 'err'); }
+  const p = cur || {title: '', slug: '', product: '', lang: 'bn', is_active: true, badge: '', headline: '', subheadline: '', description: '', cta_text: '', video_url: '',
+    offer_price: null, old_price: null, delivery_override: null, max_quantity: 5, show_countdown: false, countdown_minutes: 60, stock_note: '', ask_note: false, show_call_button: true,
+    accent_color: '#1f4a37', noindex: true, meta_title: '', meta_description: '', thanks_title: '', thanks_text: '', pixel_id: '', test_event_code: '', ev_view_content: true,
+    ev_initiate_checkout: true, ev_purchase: true, ev_contact: true, custom_head_code: '', benefits: [], faqs: [], reviews: [], bundles: [], images: [], capi_token_set: false};
+  const rows = {benefits: p.benefits.map(x => ({...x})), faqs: p.faqs.map(x => ({...x})), reviews: p.reviews.map(x => ({...x})), bundles: p.bundles.map(x => ({...x}))};
+  const imgs = (p.images || []).slice(), queue = {gallery: [], review: []};
+  const num = v => `<input type="number" min="0" name="${v}" value="">`;
+  const t = (k, label, hint = '', type = 'text', ph = '') => field(label, `<input type="${type}" name="${k}" value="${esc(p[k] ?? '')}" placeholder="${esc(ph)}">`, hint);
+  const n = (k, label, hint = '') => field(label, `<input type="number" min="0" name="${k}" value="${p[k] ?? ''}">`, hint);
+  const ta = (k, label, rowsN = 3, hint = '') => field(label, `<textarea name="${k}" rows="${rowsN}">${esc(p[k] ?? '')}</textarea>`, hint);
+  const prodSel = `<select name="product" required><option value="">— Select a product —</option>${prods.map(x => `<option value="${x.id}" ${String(x.id) === String(p.product) ? 'selected' : ''}>${esc(x.name)}${x.code ? ' (' + esc(x.code) + ')' : ''}</option>`).join('')}</select>`;
+  const body = `<form id="lf" onsubmit="return false">
+    <div class="lpsec"><h4>1 · Basics</h4>
+      <div class="grid g2">${t('title', 'Internal name *', 'Only you see this', 'text', 'e.g. Smart Watch – Dec offer')}${t('slug', 'URL name', `Page address: ${SITE_URL}/lp/<b>name</b> — empty = auto`, 'text', 'smart-watch')}</div>
+      <div class="grid g2">${field('Product *', prodSel, 'The page sells this product (all its sizes/colours are offered)')}${field('Page language *', `<select name="lang"><option value="bn" ${p.lang !== 'en' ? 'selected' : ''}>বাংলা (Bangla)</option><option value="en" ${p.lang === 'en' ? 'selected' : ''}>English</option></select>`, 'Only this page — the rest of the site keeps its own default. Write the content below in the same language.')}</div>
+      ${toggle('is_active', p.is_active !== false, 'Active (visible to visitors)')}</div>
+    <div class="lpsec"><h4>2 · Offer & price</h4>
+      <div class="grid g3">${n('offer_price', 'Offer price (৳)', 'Empty = the product’s own price')}${n('old_price', 'Old price (৳, struck through)', 'Empty = product old price')}${n('delivery_override', 'Delivery charge (৳)', 'Empty = site charge (Dhaka / outside). 0 = no charge')}</div>
+      <div class="grid g2">${n('max_quantity', 'Max quantity per order', 'Default 5')}<span></span></div>
+      <label class="lbl">Combo offers (optional)</label><div class="muted small" style="margin-bottom:6px">e.g. 2 pieces for ৳2,400 — customers pick it in the order form; the discount is applied automatically.</div><div id="rb"></div></div>
+    <div class="lpsec"><h4>3 · Content</h4>
+      <div class="grid g2">${t('badge', 'Small badge', 'e.g. Limited offer')}${t('cta_text', 'Order button text', 'Empty = “Order now” / “এখনই অর্ডার করুন”')}</div>
+      ${t('headline', 'Headline', 'Empty = product name')}${t('subheadline', 'Sub-headline')}
+      ${ta('description', 'Product details', 5, 'Leave a blank line between paragraphs')}
+      ${t('video_url', 'Video (optional)', 'YouTube or Facebook video link, or a direct .mp4 link', 'url')}
+      <label class="lbl">Benefits</label><div id="rbn"></div>
+      <label class="lbl">Customer reviews (text)</label><div id="rrv"></div>
+      <label class="lbl">FAQ</label><div id="rfq"></div></div>
+    <div class="lpsec"><h4>4 · Images</h4>
+      <div class="muted small">The product’s own images are shown automatically. Add more here (best <b>1000 × 1000 px</b>, square).</div>
+      <label class="lbl">Extra gallery images</label><div class="lpimgs" id="ig"></div><input type="file" accept="image/*" multiple id="fg">
+      <label class="lbl" style="margin-top:12px">Customer review screenshots</label><div class="lpimgs" id="ir"></div><input type="file" accept="image/*" multiple id="fr"></div>
+    <div class="lpsec"><h4>5 · Urgency & form (optional)</h4>
+      <div class="chk-grid">${toggle('show_countdown', !!p.show_countdown, 'Show an “offer ends in” countdown')}${toggle('ask_note', !!p.ask_note, 'Ask for an order note')}${toggle('show_call_button', p.show_call_button !== false, 'Show call button in header')}</div>
+      <div class="grid g2" style="margin-top:8px">${n('countdown_minutes', 'Countdown length (minutes)', 'Restarts for each visitor')}${t('stock_note', 'Stock note', 'e.g. Only 12 left — leave empty to hide')}</div>
+      <div class="muted small">Use urgency only when it is true — Meta can reject misleading ads.</div></div>
+    <div class="lpsec"><h4>6 · Tracking (this page only)</h4>
+      <div class="grid g2">${t('pixel_id', 'Meta Pixel ID', 'Empty = the default Pixel from Settings → Meta Pixel')}${t('test_event_code', 'Test event code', 'From Events Manager → Test events (server events only)')}</div>
+      ${field('Conversions API access token', `<input type="password" name="capi_token" value="" autocomplete="new-password" placeholder="${p.capi_token_set ? '●●●●●● saved — leave empty to keep' : 'Paste token (optional)'}">`, 'Sends the events from our server too (better tracking on iPhone / Facebook app). Never shown again after saving.')}
+      ${p.capi_token_set ? toggle('clear_capi', false, 'Remove the saved token') : ''}
+      <label class="lbl">Events to send</label>
+      <div class="chk-grid">${toggle('ev_view_content', p.ev_view_content !== false, 'ViewContent')}${toggle('ev_initiate_checkout', p.ev_initiate_checkout !== false, 'InitiateCheckout (starts filling the form)')}${toggle('ev_purchase', p.ev_purchase !== false, 'Purchase (order placed)')}${toggle('ev_contact', p.ev_contact !== false, 'Contact (call / WhatsApp click)')}</div>
+      <div class="muted small">PageView is always sent when a Pixel is set.</div>
+      ${ta('custom_head_code', 'Other pixels / GTM / GA4 code (optional)', 4, 'Paste the full snippet, e.g. TikTok pixel or Google tag. It loads only on this page.')}</div>
+    <div class="lpsec"><h4>7 · Look, SEO & thank-you</h4>
+      <div class="grid g2">${field('Accent colour', `<input type="color" name="accent_color" value="${esc(p.accent_color || '#1f4a37')}" style="height:42px;padding:2px">`)}<div style="padding-top:22px">${toggle('noindex', p.noindex !== false, 'Hide from Google (recommended for ad pages)')}</div></div>
+      <div class="grid g2">${t('meta_title', 'Browser / share title', 'Empty = headline')}${t('meta_description', 'Share description')}</div>
+      <div class="grid g2">${t('thanks_title', 'Thank-you title', 'Empty = default')}${t('thanks_text', 'Thank-you message', 'Empty = default')}</div></div>
+  </form>`;
+  const m = openModal({title: id ? 'Edit landing page' : 'New landing page', wide: true, body, footer: `<button class="btn" data-close>Cancel</button><button class="btn primary" id="lsave">${id ? 'Save changes' : 'Create page'}</button>`});
+  const root = m.el;
+  repeater($('#rb', root), rows.bundles, [{k: 'qty', type: 'number', ph: 'Qty', def: 2}, {k: 'label', ph: 'Label e.g. 2 pcs combo'}, {k: 'total', type: 'number', ph: 'Total ৳', def: ''}], 'Add combo', 6);
+  repeater($('#rbn', root), rows.benefits, [{k: 'title', ph: 'Benefit'}, {k: 'text', ph: 'Short explanation (optional)'}], 'Add benefit');
+  repeater($('#rrv', root), rows.reviews, [{k: 'name', ph: 'Customer name'}, {k: 'rating', type: 'number', ph: '1–5', def: 5}, {k: 'text', type: 'textarea', ph: 'Review'}], 'Add review');
+  repeater($('#rfq', root), rows.faqs, [{k: 'q', ph: 'Question'}, {k: 'a', type: 'textarea', ph: 'Answer'}], 'Add question');
+
+  const drawImgs = () => ['gallery', 'review'].forEach(kind => {
+    const host = $(kind === 'gallery' ? '#ig' : '#ir', root);
+    host.innerHTML = imgs.filter(i => i.kind === kind).map(i => `<div class="li"><img src="${esc(i.src)}" alt=""><button type="button" data-del="${i.id}" aria-label="Remove">×</button></div>`).join('')
+      + queue[kind].map((f, i) => `<div class="li"><img src="${URL.createObjectURL(f)}" alt=""><button type="button" data-q="${kind}:${i}" aria-label="Remove">×</button></div>`).join('');
+  });
+  drawImgs();
+  const upload = async (pid, kind, files) => {
+    const fd = new FormData(); fd.append('kind', kind); [...files].forEach(f => fd.append('image', f));
+    return api(`/admin/landing-pages/${pid}/images/`, {method: 'POST', form: fd});
+  };
+  [['fg', 'gallery'], ['fr', 'review']].forEach(([el, kind]) => {
+    $('#' + el, root).onchange = async e => {
+      const files = [...e.target.files]; e.target.value = '';
+      if (!files.length) return;
+      if (id) { try { imgs.push(...await upload(id, kind, files)); drawImgs(); toast('Image added'); } catch (er) { toast(errMsg(er), 'err'); } }
+      else { queue[kind].push(...files); drawImgs(); }
+    };
+  });
+  root.addEventListener('click', async e => {
+    const d = e.target.closest('[data-del]'), q = e.target.closest('[data-q]');
+    if (d) { try { await api(`/admin/landing-pages/${id}/images/${d.dataset.del}/`, {method: 'DELETE'}); imgs.splice(imgs.findIndex(i => String(i.id) === d.dataset.del), 1); drawImgs(); } catch (er) { toast(errMsg(er), 'err'); } }
+    if (q) { const [k, i] = q.dataset.q.split(':'); queue[k].splice(+i, 1); drawImgs(); }
+  });
+
+  const intOrNull = v => (v === '' || v == null ? null : Math.max(0, parseInt(v, 10) || 0));
+  $('#lsave', root).onclick = e => busy(e.currentTarget, async () => {
+    const f = readForm($('#lf', root));
+    if (!f.title.trim() || !f.product) return toast('Internal name and product are required', 'err');
+    const payload = {
+      title: f.title.trim(), slug: f.slug.trim(), product: +f.product, lang: f.lang, is_active: f.is_active,
+      offer_price: intOrNull(f.offer_price), old_price: intOrNull(f.old_price), delivery_override: intOrNull(f.delivery_override), max_quantity: intOrNull(f.max_quantity) || 5,
+      bundles: rows.bundles, badge: f.badge.trim(), cta_text: f.cta_text.trim(), headline: f.headline.trim(), subheadline: f.subheadline.trim(), description: f.description,
+      video_url: f.video_url.trim(), benefits: rows.benefits, reviews: rows.reviews, faqs: rows.faqs,
+      show_countdown: f.show_countdown, ask_note: f.ask_note, show_call_button: f.show_call_button, countdown_minutes: intOrNull(f.countdown_minutes) || 60, stock_note: f.stock_note.trim(),
+      pixel_id: f.pixel_id.trim(), test_event_code: f.test_event_code.trim(), ev_view_content: f.ev_view_content, ev_initiate_checkout: f.ev_initiate_checkout, ev_purchase: f.ev_purchase, ev_contact: f.ev_contact,
+      custom_head_code: f.custom_head_code, accent_color: f.accent_color, noindex: f.noindex, meta_title: f.meta_title.trim(), meta_description: f.meta_description.trim(), thanks_title: f.thanks_title.trim(), thanks_text: f.thanks_text.trim(),
+    };
+    if (f.capi_token && f.capi_token.trim()) payload.capi_token = f.capi_token.trim(); else if (f.clear_capi) payload.capi_token = '';
+    try {
+      const saved = id ? await api(`/admin/landing-pages/${id}/`, {method: 'PATCH', body: payload}) : await api('/admin/landing-pages/', {method: 'POST', body: payload});
+      for (const kind of ['gallery', 'review']) if (queue[kind].length) await upload(saved.id, kind, queue[kind]);
+      toast(id ? 'Landing page saved' : 'Landing page created'); m.close(); done && done();
+    } catch (er) { toast(errMsg(er), 'err'); }
+  });
+}
 
 /* --------------------------------- boot ---------------------------------- */
 (async function boot() {
