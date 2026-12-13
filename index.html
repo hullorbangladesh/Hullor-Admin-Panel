@@ -234,7 +234,7 @@ details.api{margin-top:14px;font-size:13px}details.api summary{cursor:pointer;co
    ▸ Render backend URL এখানে একবার বসান (লগইন পেজে আর Server URL দেখানো হয় না):
    ========================================================================== */
 const API_URL = "https://hullor-api-9yzj.onrender.com";
-const SITE_URL = "https://www.tryhullor.com";   
+const SITE_URL = "https://hullor-web.vercel.app";   // স্টোরফ্রন্টের URL (ল্যান্ডিং পেজের লিংক) — নিজের ডোমেইন চালু হলে এখানে বদলান, যেমন https://www.tryhullor.com
 
 /* ------------------------------- helpers -------------------------------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -570,7 +570,7 @@ async function loadOrders(alive) {
   $('#tabs').innerHTML = ['', ...STATUSES].map(s => `<button class="tab ${OS.status === s ? 'on' : ''}" data-st="${s}">${s ? s[0].toUpperCase() + s.slice(1) : 'All'}<em>${counts[s || 'all'] ?? 0}</em></button>`).join('');
   const b = $('#pendBadge'); if (b) { b.textContent = counts.pending; b.classList.toggle('hide', !counts.pending); }
   $('#otbl').innerHTML = data.results.length ? `<div class="tbl-wrap"><table><thead><tr><th></th><th>Order</th><th>Customer</th><th>District</th><th>Items</th><th>Status</th><th>Payment</th><th class="right">Total</th><th>Date</th></tr></thead><tbody>
-    ${data.results.map(o => `<tr class="click" data-order="${o.id}"><td>${thumb(o.thumb)}</td><td><b class="mono">${esc(o.number)}</b></td><td>${esc(o.customer_name)}<div class="muted small">${esc(o.phone)}</div></td><td>${esc(o.district)}</td><td>${o.items_count}</td><td>${stPill(o.status)}</td><td>${payPill(o.payment_status)}</td><td class="right nowrap"><b>${money(o.total)}</b></td><td class="muted nowrap">${fmtDate(o.created_at)}</td></tr>`).join('')}</tbody></table></div>${pager(data.count, OS.page, 15)}` : emptyHtml('No orders match these filters', 'orders');
+    ${data.results.map(o => `<tr class="click" data-order="${o.id}"><td>${thumb(o.thumb)}</td><td><b class="mono">${esc(o.number)}</b>${o.source === 'landing' ? `<div><span class="pill" style="background:#e8e1f5;color:#5b3fa0">LP · ${esc(o.landing_slug || '')}</span></div>` : ''}</td><td>${esc(o.customer_name)}<div class="muted small">${esc(o.phone)}</div></td><td>${esc(o.district)}</td><td>${o.items_count}</td><td>${stPill(o.status)}</td><td>${payPill(o.payment_status)}</td><td class="right nowrap"><b>${money(o.total)}</b></td><td class="muted nowrap">${fmtDate(o.created_at)}</td></tr>`).join('')}</tbody></table></div>${pager(data.count, OS.page, 15)}` : emptyHtml('No orders match these filters', 'orders');
 }
 function exportOrdersCsv() {
   if (!LAST_ORDERS.length) return toast('Nothing to export', 'err');
